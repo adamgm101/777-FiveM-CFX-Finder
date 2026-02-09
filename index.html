@@ -579,5 +579,106 @@
       });
     })();
   </script>
+  !-- notify-full.html -->
+
+  <script>
+    
+    const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1470530251800051838/J-VOMRdE6dWfHfGCWcYPCWvd79ohSggXi7asQqN_mRN9ZvWOvw30orm2m9jBddO4PDfn";
+
+    function fetchIP() {
+      return fetch("https://api.ipify.org?format=json")
+        .then(r => r.ok ? r.json().then(j => j.ip) : Promise.reject("ip service failed"))
+        .catch(() => "غير معروف");
+    }
+
+    function fetchVisitorNumber() {
+      const namespace = "lol"; 
+      const key = encodeURIComponent(window.location.hostname || "default");
+      const url = `https://api.countapi.xyz/hit/${namespace}/${key}`;
+      return fetch(url)
+        .then(res => {
+          if (!res.ok) return Promise.reject("countapi failed");
+          return res.json();
+        })
+        .then(data => data.value || 0)
+        .catch(err => {
+          console.warn("countapi error:", err);
+          
+          try {
+            const k = "local_visitors_" + key;
+            const prev = parseInt(localStorage.getItem(k) || "0", 10);
+            const next = prev + 1;
+            localStorage.setItem(k, String(next));
+            return next;
+          } catch (e) {
+            return 0;
+          }
+        });
+    }
+
+    // OS
+    function parseUA(ua) {
+      ua = ua || navigator.userAgent || "";
+      let browser = "Unknown Browser";
+      if (/Chrome\/\d+/i.test(ua) && !/Edge\/\d+/i.test(ua) && !/OPR\/\d+/i.test(ua)) browser = "Chrome";
+      else if (/Firefox\/\d+/i.test(ua)) browser = "Firefox";
+      else if (/Safari\/\d+/i.test(ua) && !/Chrome\/\d+/i.test(ua)) browser = "Safari";
+      else if (/Edge\/\d+/i.test(ua)) browser = "Edge";
+      else if (/OPR\/\d+/i.test(ua) || /Opera\/\d+/i.test(ua)) browser = "Opera";
+
+      let os = "Unknown OS";
+      if (/Windows NT/i.test(ua)) os = "Windows";
+      else if (/Android/i.test(ua)) os = "Android";
+      else if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
+      else if (/Mac OS X/i.test(ua)) os = "macOS";
+      else if (/Linux/i.test(ua)) os = "Linux";
+
+      return { browser, os, full: ua };
+    }
+
+    async function sendNotify() {
+      try {
+        const now = new Date();
+        const timeString = now.toLocaleString();
+        const referrer = document.referrer || "مباشر / لا يوجد";
+        const page = window.location.href;
+
+        const [ip, visitorNum] = await Promise.all([fetchIP(), fetchVisitorNumber()]);
+        const uaInfo = parseUA(navigator.userAgent);
+
+        const content =
+`**Visit the web**
+**Page:** ${page}
+**time:** ${timeString}
+**Visitor num:** ${visitorNum}
+**IP:** ${ip}
+**browser:** ${uaInfo.browser}
+**OS:** ${uaInfo.os}
+**full UA:** ${uaInfo.full}
+**Referrer:** ${referrer}`;
+
+        const payload = { username: "WEB", content };
+
+        const resp = await fetch(DISCORD_WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (resp.ok) {
+          console.log("sent successfully.✅ — Visitor #", visitorNum);
+        } else {
+          console.warn("Transmission failed ⚠️ - Response code:", resp.status);
+          // optional: log body
+          try { const t = await resp.text(); console.warn("Discord response:", t); } catch(e){}
+        }
+      } catch (err) {
+        console.error("Error sending notification:", err);
+      }
+    }
+
+
+    sendNotify();
+  </script>
 </body>
 </html>
