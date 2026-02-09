@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FiveM CFX Finder | Search FiveM Servers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0d0d0f;
+      --card: #16161a;
+      --border: #2a2a2e;
+      --accent: #f59e0b;
+      --accent-dim: #d97706;
+      --text: #e4e4e7;
+      --text-muted: #71717a;
+      --success: #22c55e;
+      --error: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      background-image: 
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(245, 158, 11, 0.12), transparent),
+        radial-gradient(ellipse 60% 40% at 80% 100%, rgba(245, 158, 11, 0.06), transparent);
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.35rem;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .search-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .input-wrap {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    input {
+      flex: 1;
+      min-width: 180px;
+      padding: 0.85rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      transition: border-color 0.2s;
+    }
+
+    input::placeholder {
+      color: var(--text-muted);
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    button {
+      padding: 0.85rem 1.5rem;
+      background: var(--accent);
+      color: var(--bg);
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background: var(--accent-dim);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .hint {
+      margin-top: 0.75rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .result {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-top: 1rem;
+      display: none;
+    }
+
+    .result.visible {
+      display: block;
+    }
+
+    .result.error {
+      border-color: var(--error);
+      padding: 1.25rem;
+    }
+
+    .result.error .msg {
+      color: var(--error);
+    }
+
+    .banner {
+      width: 100%;
+      max-height: 180px;
+      object-fit: cover;
+      background: var(--border);
+    }
+
+    .result-body {
+      padding: 1.25rem;
+    }
+
+    .server-name {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .players {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.5rem;
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--success);
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .desc {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+      margin-bottom: 0.75rem;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-bottom: 1rem;
+    }
+
+    .tag {
+      font-size: 0.75rem;
+      padding: 0.2rem 0.5rem;
+      background: var(--border);
+      border-radius: 4px;
+      color: var(--text-muted);
+    }
+
+    .connect-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .cfx-link {
+      font-size: 0.85rem;
+      color: var(--accent);
+      word-break: break-all;
+    }
+
+    .cfx-link a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .cfx-link a:hover {
+      text-decoration: underline;
+    }
+
+    .copy-btn {
+      padding: 0.4rem 0.75rem;
+      font-size: 0.85rem;
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .copy-btn:hover {
+      background: var(--text-muted);
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 0.6rem 1rem;
+      margin-bottom: 1rem;
+      padding: 0.85rem;
+      background: var(--bg);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .info-item {
+      font-size: 0.85rem;
+    }
+
+    .info-item .label {
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 0.15rem;
+    }
+
+    .info-item .value {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .info-item .value a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .info-item .value a:hover {
+      text-decoration: underline;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-muted);
+    }
+
+    .loading::after {
+      content: '';
+      display: inline-block;
+      width: 1rem;
+      height: 1rem;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin-left: 0.5rem;
+      vertical-align: middle;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Strip CFX color codes (^1, ^2, ... ^9) from text */
+    .strip-cfx {
+      unicode-bidi: plaintext;
+    }
+
+    .footer {
+      margin-top: 2.5rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>FiveM CFX Finder</h1>
+      <p class="subtitle">Search any FiveM server by CFX.re code or join link</p>
+    </header>
+
+    <div class="search-box">
+      <div class="input-wrap">
+        <input
+          type="text"
+          id="input"
+          placeholder="e.g. 5dg4mr or cfx.re/join/5dg4mr"
+          autocomplete="off"
+        >
+        <button type="button" id="btn">Search</button>
+      </div>
+      <p class="hint">Enter server code (e.g. abc123) or cfx.re/join/code link</p>
+    </div>
+
+    <div id="out" class="result">
+      <div id="content"></div>
+    </div>
+
+    <footer class="footer">
+      Dev by Adam · <a href="https://discord.gg/uP8vX9ZTuz" target="_blank" rel="noopener">Join Discord</a>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var input = document.getElementById('input');
+      var btn = document.getElementById('btn');
+      var out = document.getElementById('out');
+      var content = document.getElementById('content');
+
+      function stripCfxColors(str) {
+        if (!str || typeof str !== 'string') return '';
+        return str.replace(/\^[0-9]/g, '').trim();
+      }
+
+      function extractCode(val) {
+        if (!val || !val.trim()) return null;
+        val = val.trim();
+        var joinMatch = val.match(/cfx\.re\/join\/([a-zA-Z0-9]+)/i);
+        if (joinMatch) return joinMatch[1];
+        if (/^[a-zA-Z0-9]+$/.test(val)) return val;
+        return null;
+      }
+
+      function setLoading(loading) {
+        btn.disabled = loading;
+        if (loading) {
+          content.innerHTML = '<div class="loading">Fetching server info...</div>';
+          out.classList.add('visible');
+          out.classList.remove('error');
+        }
+      }
+
+      function setError(msg) {
+        content.innerHTML = '<p class="msg">' + msg + '</p>';
+        out.classList.add('visible', 'error');
+      }
+
+      var localeNames = {
+        'en-US': 'English (US)',
+        'en-GB': 'English (UK)',
+        'ar-SA': 'Arabic',
+        'de-DE': 'Deutsch',
+        'fr-FR': 'Français',
+        'es-ES': 'Español',
+        'pt-BR': 'Português (BR)',
+        'it-IT': 'Italiano',
+        'pl-PL': 'Polski',
+        'ru-RU': 'Русский',
+        'tr-TR': 'Türkçe',
+        'zh-CN': '中文',
+        'ja-JP': '日本語',
+        'en-AU': 'English (AU)',
+        'nl-NL': 'Nederlands'
+      };
+
+      var localeToTimezone = {
+        'ar-SA': 'Saudi Arabia (UTC+3)',
+        'en-US': 'USA (multiple timezones)',
+        'en-GB': 'UK (UTC+0)',
+        'en-AU': 'Australia',
+        'de-DE': 'Central European',
+        'fr-FR': 'Central European',
+        'es-ES': 'Spain',
+        'pt-BR': 'Brazil',
+        'tr-TR': 'Turkey (UTC+3)',
+        'ru-RU': 'Russia',
+        'zh-CN': 'China (UTC+8)',
+        'ja-JP': 'Japan (UTC+9)'
+      };
+
+      function render(data) {
+        var d = data.Data || {};
+        var v = d.vars || {};
+        var name = stripCfxColors(d.hostname || v.sv_projectName || 'No name');
+        var desc = stripCfxColors(v.sv_projectDesc || '');
+        var clients = d.clients != null ? d.clients : (d.selfReportedClients || 0);
+        var max = d.sv_maxclients != null ? d.sv_maxclients : (d.svMaxclients || 0);
+        var map = d.mapname || '';
+        var gametype = d.gametype || '';
+        var tagsStr = v.tags || '';
+        var tags = tagsStr ? tagsStr.split(',').map(function (t) { return t.trim(); }).filter(Boolean) : [];
+        var banner = v.banner_detail || v.banner_connecting || '';
+        var code = data.EndPoint || '';
+        var connectUrl = 'https://cfx.re/join/' + code;
+
+        var endpoints = data.ConnectEndPoints || data.connectEndPoints || d.ConnectEndPoints || d.connectEndPoints || [];
+        var serverIp = '';
+        if (Array.isArray(endpoints) && endpoints[0]) {
+          serverIp = typeof endpoints[0] === 'string' ? endpoints[0] : (endpoints[0].Host || '') + (endpoints[0].Port ? ':' + endpoints[0].Port : '');
+        } else if (endpoints && endpoints.Host) {
+          serverIp = endpoints.Host + (endpoints.Port ? ':' + endpoints.Port : '');
+        }
+        if (!serverIp && v.sv_connectEndPoint) serverIp = v.sv_connectEndPoint;
+        var locale = v.locale || d.locale || '';
+        var localeLabel = localeNames[locale] || locale || '—';
+        var serverVer = d.server || '';
+        var gameBuild = v.sv_enforceGameBuild || '';
+        var oneSync = v.onesync_enabled === 'true' || v.onesync_enabled === true;
+        var premium = v.premium || '';
+        var discord = (v['discord.gg'] || v.discord || '').toString().trim();
+        var scriptHook = v.sv_scriptHookAllowed === 'true' || v.sv_scriptHookAllowed === true;
+        var resourcesCount = Array.isArray(d.resources) ? d.resources.length : 0;
+
+        var html = '';
+        if (banner) html += '<img class="banner" src="' + banner + '" alt="">';
+        html += '<div class="result-body">';
+        html += '<h2 class="server-name strip-cfx">' + escapeHtml(name) + '</h2>';
+        html += '<div class="meta">';
+        html += '<span class="players">' + clients + ' / ' + max + ' players</span>';
+        if (gametype) html += '<span>' + escapeHtml(gametype) + '</span>';
+        if (map) html += '<span>' + escapeHtml(map) + '</span>';
+        html += '</div>';
+
+        var timezoneLabel = localeToTimezone[locale] || '—';
+        html += '<div class="info-grid">';
+        html += '<div class="info-item"><span class="label">Address (IP:Port)</span><span class="value">' + (serverIp ? escapeHtml(serverIp) : '—') + '</span></div>';
+        html += '<div class="info-item"><span class="label">Timezone</span><span class="value">' + escapeHtml(timezoneLabel) + '</span></div>';
+        html += '<div class="info-item"><span class="label">Region / Language</span><span class="value">' + escapeHtml(localeLabel) + '</span></div>';
+        if (serverVer) html += '<div class="info-item"><span class="label">Server Version</span><span class="value">' + escapeHtml(serverVer) + '</span></div>';
+        if (gameBuild) html += '<div class="info-item"><span class="label">Game Build</span><span class="value">' + escapeHtml(gameBuild) + '</span></div>';
+        html += '<div class="info-item"><span class="label">OneSync</span><span class="value">' + (oneSync ? 'Enabled' : '—') + '</span></div>';
+        if (premium) html += '<div class="info-item"><span class="label">Premium</span><span class="value">' + escapeHtml(premium) + '</span></div>';
+        if (discord) html += '<div class="info-item"><span class="label">Discord</span><span class="value"><a href="https://discord.gg/' + escapeHtml(discord.replace(/^discord\.gg\/?/i, '')) + '" target="_blank" rel="noopener">' + escapeHtml(discord) + '</a></span></div>';
+        html += '<div class="info-item"><span class="label">ScriptHook</span><span class="value">' + (scriptHook ? 'Allowed' : 'Not allowed') + '</span></div>';
+        if (resourcesCount > 0) html += '<div class="info-item"><span class="label">Resources</span><span class="value">' + resourcesCount + '</span></div>';
+        html += '</div>';
+
+        if (desc) html += '<p class="desc strip-cfx">' + escapeHtml(desc) + '</p>';
+        if (tags.length) {
+          html += '<div class="tags">';
+          tags.forEach(function (t) { html += '<span class="tag">' + escapeHtml(t) + '</span>'; });
+          html += '</div>';
+        }
+        html += '<div class="connect-row">';
+        html += '<span class="cfx-link">Join link: <a href="' + connectUrl + '" target="_blank" rel="noopener">' + escapeHtml(connectUrl) + '</a></span>';
+        html += '<button type="button" class="copy-btn" data-copy="' + escapeHtml(connectUrl) + '">Copy link</button>';
+        if (serverIp) html += '<button type="button" class="copy-btn" data-copy="' + escapeHtml(serverIp) + '">Copy IP</button>';
+        html += '</div>';
+        html += '</div>';
+
+        content.innerHTML = html;
+        out.classList.add('visible');
+        out.classList.remove('error');
+
+        content.querySelectorAll('.copy-btn').forEach(function (el) {
+          el.addEventListener('click', function () {
+            var text = this.getAttribute('data-copy');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(function () {
+                var t = el.textContent;
+                el.textContent = 'Copied!';
+                setTimeout(function () { el.textContent = t; }, 1500);
+              });
+            }
+          });
+        });
+      }
+
+      function escapeHtml(s) {
+        if (!s) return '';
+        var div = document.createElement('div');
+        div.textContent = s;
+        return div.innerHTML;
+      }
+
+      var apiBase = 'https://servers-frontend.fivem.net/api/servers/single/';
+      var corsProxies = [
+        function (url) { return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url); },
+        function (url) { return 'https://corsproxy.io/?' + encodeURIComponent(url); }
+      ];
+
+      function fetchServer(code) {
+        var url = apiBase + encodeURIComponent(code);
+        function tryRequest(index) {
+          var fetchUrl = index < 0 ? url : corsProxies[index](url);
+          return fetch(fetchUrl, { mode: 'cors' })
+            .then(function (res) {
+              if (!res.ok) {
+                if (res.status === 404) throw new Error('Server not found or invalid code');
+                throw new Error('Connection failed: ' + res.status);
+              }
+              return res.text();
+            })
+            .then(function (text) {
+              try {
+                return JSON.parse(text);
+              } catch (e) {
+                throw new Error('Invalid data from server');
+              }
+            })
+            .catch(function (err) {
+              if (index < corsProxies.length - 1) return tryRequest(index + 1);
+              throw err;
+            });
+        }
+        return tryRequest(-1);
+      }
+
+      btn.addEventListener('click', function () {
+        try {
+          var code = extractCode(input.value);
+          if (!code) {
+            setError('Enter a valid server code (e.g. 5dg4mr) or cfx.re/join/code link');
+            return;
+          }
+
+          setLoading(true);
+          fetchServer(code)
+            .then(function (json) {
+              setLoading(false);
+              if (json && json.Data) {
+                render(json);
+              } else {
+                setError('Server data not found');
+              }
+            })
+            .catch(function (err) {
+              setLoading(false);
+              setError(err.message || 'Failed to fetch data. Try again later.');
+            });
+        } catch (err) {
+          setLoading(false);
+          setError('Error: ' + (err.message || String(err)));
+        }
+      });
+
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') btn.click();
+      });
+    })();
+  </script>
+</body>
+</html>
